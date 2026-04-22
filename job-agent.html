@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>JobAgent — AI Job Application Agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;1,9..144,300&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --mono: 'DM Mono', monospace;
+    --serif: 'Fraunces', serif;
+    --bg: #fafaf8;
+    --bg2: #f2f1ed;
+    --bg3: #e8e7e2;
+    --text: #1a1a18;
+    --text2: #6b6a64;
+    --text3: #9c9a92;
+    --border: rgba(0,0,0,0.10);
+    --border2: rgba(0,0,0,0.18);
+    --radius: 8px;
+    --radius-lg: 12px;
+    --success: #2d7a3a;
+    --success-bg: #e8f5eb;
+    --warning: #8a5a00;
+    --warning-bg: #fef3d8;
+    --info: #185fa5;
+    --info-bg: #e6f1fb;
+    --danger: #a32d2d;
+    --danger-bg: #fcebeb;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1a18;
+      --bg2: #242420;
+      --bg3: #2e2e2a;
+      --text: #e8e7e0;
+      --text2: #9c9a92;
+      --text3: #6b6a64;
+      --border: rgba(255,255,255,0.09);
+      --border2: rgba(255,255,255,0.16);
+      --success: #5abf6a;
+      --success-bg: #1a3320;
+      --warning: #e8a020;
+      --warning-bg: #2e2208;
+      --info: #5ba3e8;
+      --info-bg: #0e2340;
+      --danger: #e05555;
+      --danger-bg: #2e0e0e;
+    }
+  }
+
+  body {
+    font-family: var(--mono);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  .topbar {
+    background: var(--bg);
+    border-bottom: 0.5px solid var(--border);
+    padding: 14px 32px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 300;
+    font-style: italic;
+    color: var(--text);
+  }
+
+  .badge {
+    font-size: 10px;
+    padding: 3px 9px;
+    background: var(--info-bg);
+    color: var(--info);
+    border-radius: 20px;
+    letter-spacing: 0.04em;
+  }
+
+  .container {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 32px 24px 60px;
+  }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 0;
+    border-bottom: 0.5px solid var(--border);
+    margin-bottom: 28px;
+  }
+
+  .tab {
+    padding: 10px 18px;
+    font-size: 12px;
+    font-family: var(--mono);
+    background: none;
+    border: none;
+    color: var(--text2);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    letter-spacing: 0.02em;
+  }
+
+  .tab.active { color: var(--text); border-bottom-color: var(--text); }
+  .tab:hover:not(.active) { color: var(--text); }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* FORM */
+  .section-label {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 16px;
+  }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .field { margin-bottom: 14px; }
+
+  label.lbl {
+    font-size: 11px;
+    color: var(--text2);
+    margin-bottom: 5px;
+    display: block;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  input, textarea, select {
+    width: 100%;
+    font-family: var(--mono);
+    font-size: 13px;
+    background: var(--bg2);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    padding: 9px 12px;
+    outline: none;
+    resize: vertical;
+    transition: border-color 0.15s;
+    line-height: 1.6;
+  }
+
+  input:focus, textarea:focus, select:focus { border-color: var(--border2); }
+
+  /* BUTTONS */
+  .btn {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 9px 18px;
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border2);
+    background: var(--bg);
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.02em;
+  }
+
+  .btn:hover { background: var(--bg2); }
+  .btn:active { transform: scale(0.98); }
+
+  .btn-primary {
+    background: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+  }
+
+  .btn-primary:hover { opacity: 0.85; background: var(--text); }
+
+  .btn-row { display: flex; gap: 8px; align-items: center; margin-top: 14px; }
+
+  /* OUTPUT */
+  .output-area { margin-top: 20px; }
+
+  .match-score {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--bg2);
+    border-radius: var(--radius);
+    margin-bottom: 14px;
+  }
+
+  .score-num { font-size: 22px; font-weight: 500; min-width: 52px; }
+  .score-bar-bg { flex: 1; height: 4px; background: var(--bg3); border-radius: 2px; }
+  .score-bar { height: 4px; border-radius: 2px; transition: width 0.6s; }
+  .score-reason { font-size: 12px; color: var(--text2); }
+
+  .result-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+    align-items: center;
+  }
+
+  .rtab {
+    font-size: 11px;
+    padding: 5px 13px;
+    border-radius: 20px;
+    border: 0.5px solid var(--border);
+    background: none;
+    cursor: pointer;
+    font-family: var(--mono);
+    color: var(--text2);
+    transition: all 0.15s;
+  }
+
+  .rtab.active { background: var(--bg2); color: var(--text); border-color: var(--border2); }
+  .rtab:hover:not(.active) { color: var(--text); }
+
+  .copy-btn { margin-left: auto; font-size: 11px; padding: 5px 12px; }
+
+  .output-box {
+    background: var(--bg2);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    min-height: 200px;
+  }
+
+  .output-box pre {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text);
+    white-space: pre-wrap;
+    line-height: 1.75;
+  }
+
+  .streaming {
+    color: var(--text3);
+    font-size: 13px;
+    font-family: var(--mono);
+  }
+
+  .dot { display: inline-block; animation: blink 1s infinite; }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+  /* TRACKER */
+  .app-card {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 16px 20px;
+    margin-bottom: 12px;
+    transition: border-color 0.15s;
+  }
+
+  .app-card:hover { border-color: var(--border2); }
+
+  .app-card-header { display: flex; justify-content: space-between; align-items: flex-start; }
+  .company { font-size: 14px; font-weight: 500; }
+  .role { font-size: 12px; color: var(--text2); margin-top: 3px; }
+
+  .pill {
+    font-size: 10px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-family: var(--mono);
+    white-space: nowrap;
+  }
+
+  .pill-draft { background: var(--warning-bg); color: var(--warning); }
+  .pill-sent  { background: var(--success-bg); color: var(--success); }
+  .pill-applied { background: var(--info-bg); color: var(--info); }
+  .pill-rejected { background: var(--danger-bg); color: var(--danger); }
+
+  .app-meta { font-size: 11px; color: var(--text3); margin-top: 8px; }
+  .app-actions { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+  .app-actions .btn { font-size: 11px; padding: 5px 11px; }
+  .btn-danger { color: var(--danger); border-color: var(--border); }
+  .btn-danger:hover { background: var(--danger-bg); }
+
+  .empty-state {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--text3);
+    font-size: 13px;
+    line-height: 1.8;
+  }
+
+  /* GUIDE */
+  .guide-card {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 16px 20px;
+    margin-bottom: 12px;
+  }
+
+  .guide-card .company { margin-bottom: 6px; }
+  .guide-card .role { line-height: 1.7; font-size: 13px; }
+
+  .divider { height: 0.5px; background: var(--border); margin: 20px 0; }
+
+  /* API KEY BANNER */
+  .api-banner {
+    background: var(--warning-bg);
+    border: 0.5px solid var(--warning);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    margin-bottom: 20px;
+    font-size: 12px;
+    color: var(--warning);
+    line-height: 1.6;
+    display: none;
+  }
+
+  .api-banner.show { display: block; }
+
+  .api-key-row { display: flex; gap: 8px; margin-top: 8px; }
+  .api-key-row input { flex: 1; font-size: 12px; }
+
+  /* Saved notification */
+  .saved-note {
+    font-size: 12px;
+    color: var(--success);
+    display: none;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .saved-note.show { display: flex; }
+
+  @media (max-width: 600px) {
+    .grid2 { grid-template-columns: 1fr; }
+    .container { padding: 20px 16px 60px; }
+    .topbar { padding: 12px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <span class="logo">JobAgent</span>
+  <span class="badge">AI-powered</span>
+</div>
+
+<div class="container">
+
+  <!-- API KEY BANNER -->
+  <div class="api-banner show" id="api-banner">
+    <strong>API key required</strong> — This app calls the Anthropic API directly from your browser.
+    Enter your key below (it stays in localStorage, never sent anywhere else).
+    Get one at <a href="https://console.anthropic.com" target="_blank" style="color:inherit">console.anthropic.com</a>.
+    <div class="api-key-row">
+      <input type="password" id="api-key-input" placeholder="sk-ant-..." />
+      <button class="btn" onclick="saveApiKey()">Save key</button>
+      <button class="btn" onclick="clearApiKey()" style="color:var(--danger)">Clear</button>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('profile')">01 / Profile</button>
+    <button class="tab" onclick="switchTab('analyze')">02 / Apply</button>
+    <button class="tab" onclick="switchTab('tracker')">03 / Tracker</button>
+    <button class="tab" onclick="switchTab('guide')">04 / How it works</button>
+  </div>
+
+  <!-- ─── PROFILE ─── -->
+  <div id="tab-profile" class="section active">
+    <p class="section-label">Your candidate profile</p>
+
+    <div class="grid2">
+      <div class="field">
+        <label class="lbl" for="p-name">Full name</label>
+        <input id="p-name" type="text" placeholder="Ada Lovelace" />
+      </div>
+      <div class="field">
+        <label class="lbl" for="p-email">Email</label>
+        <input id="p-email" type="email" placeholder="ada@email.com" />
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="field">
+        <label class="lbl" for="p-title">Current title</label>
+        <input id="p-title" type="text" placeholder="Senior Software Engineer" />
+      </div>
+      <div class="field">
+        <label class="lbl" for="p-years">Years of experience</label>
+        <input id="p-years" type="text" placeholder="7" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="lbl" for="p-skills">Top skills (comma-separated)</label>
+      <input id="p-skills" type="text" placeholder="Python, React, AWS, machine learning, team leadership" />
+    </div>
+
+    <div class="field">
+      <label class="lbl" for="p-summary">Professional summary</label>
+      <textarea id="p-summary" rows="3" placeholder="I'm a full-stack engineer specializing in scalable cloud systems..."></textarea>
+    </div>
+
+    <div class="field">
+      <label class="lbl" for="p-achievements">Key achievements (use dashes or numbers)</label>
+      <textarea id="p-achievements" rows="5" placeholder="- Reduced API latency by 40% at Acme Corp&#10;- Led a team of 6 engineers shipping a $2M product&#10;- Built real-time data pipeline handling 10M events/day"></textarea>
+    </div>
+
+    <div class="field">
+      <label class="lbl" for="p-tone">Writing tone preference</label>
+      <select id="p-tone">
+        <option value="professional">Professional & formal</option>
+        <option value="conversational">Warm & conversational</option>
+        <option value="confident">Bold & confident</option>
+        <option value="concise">Concise & direct</option>
+      </select>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="saveProfile()">Save profile</button>
+      <span class="saved-note" id="profile-saved">Profile saved</span>
+    </div>
+  </div>
+
+  <!-- ─── APPLY ─── -->
+  <div id="tab-analyze" class="section">
+    <p class="section-label">Paste a job posting to auto-generate your application</p>
+
+    <div class="grid2">
+      <div class="field">
+        <label class="lbl" for="j-company">Company name</label>
+        <input id="j-company" type="text" placeholder="OpenAI" />
+      </div>
+      <div class="field">
+        <label class="lbl" for="j-role">Job title</label>
+        <input id="j-role" type="text" placeholder="ML Engineer" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="lbl" for="j-desc">Job description (paste full text)</label>
+      <textarea id="j-desc" rows="10" placeholder="Paste the full job posting here...&#10;&#10;We're looking for a talented engineer to join our team..."></textarea>
+    </div>
+
+    <div class="field">
+      <label class="lbl" for="j-notes">Anything to emphasize or avoid?</label>
+      <input id="j-notes" type="text" placeholder="Emphasize my ML experience, avoid mentioning the 2022 gap" />
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="runAgent()">Generate application →</button>
+      <button class="btn" onclick="clearJob()">Clear</button>
+      <span class="saved-note" id="gen-error" style="color:var(--danger)"></span>
+    </div>
+
+    <!-- OUTPUT AREA -->
+    <div class="output-area" id="agent-output" style="display:none">
+      <div class="divider"></div>
+
+      <div class="match-score" id="match-box" style="display:none">
+        <div>
+          <div class="score-num" id="match-num">—</div>
+          <div style="font-size:11px;color:var(--text3)">match score</div>
+        </div>
+        <div class="score-bar-bg">
+          <div class="score-bar" id="score-bar" style="width:0%"></div>
+        </div>
+        <div class="score-reason" id="match-reason"></div>
+      </div>
+
+      <div class="result-tabs">
+        <button class="rtab active" onclick="switchResult('cover')">Cover letter</button>
+        <button class="rtab" onclick="switchResult('email')">Email</button>
+        <button class="rtab" onclick="switchResult('analysis')">Analysis</button>
+        <button class="btn copy-btn" onclick="copyResult()">Copy</button>
+      </div>
+
+      <div class="output-box">
+        <pre id="result-text"></pre>
+      </div>
+
+      <div class="btn-row" style="margin-top:14px">
+        <button class="btn btn-primary" onclick="saveApplication()">Save to tracker →</button>
+        <span class="saved-note" id="app-saved">Saved!</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── TRACKER ─── -->
+  <div id="tab-tracker" class="section">
+    <p class="section-label">Application history</p>
+    <div id="tracker-list"></div>
+  </div>
+
+  <!-- ─── GUIDE ─── -->
+  <div id="tab-guide" class="section">
+    <p class="section-label">How this agent works</p>
+
+    <div class="guide-card">
+      <div class="company">Step 1 — Set your profile once</div>
+      <div class="role">Your profile is the agent's source of truth. It reads your skills, achievements, and tone preference and uses them to personalize every application. You never fill in the same information twice.</div>
+    </div>
+
+    <div class="guide-card">
+      <div class="company">Step 2 — Paste a job description</div>
+      <div class="role">The agent parses the posting to extract required skills, responsibilities, and company culture signals. It computes a match score (0–100%) against your profile and highlights gaps.</div>
+    </div>
+
+    <div class="guide-card">
+      <div class="company">Step 3 — AI writes three outputs</div>
+      <div class="role">
+        <strong>Cover letter</strong> — personalized to the job, written in your chosen tone.<br>
+        <strong>Application email</strong> — subject line + body, ready to paste into Gmail/Outlook.<br>
+        <strong>Analysis</strong> — gaps to address, talking points, questions to ask them.
+      </div>
+    </div>
+
+    <div class="guide-card">
+      <div class="company">Step 4 — Track &amp; iterate</div>
+      <div class="role">Save applications to the tracker. Update status as you hear back (draft → sent → applied). Review past applications to improve your profile over time.</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <p style="font-size:12px;color:var(--text3);line-height:1.8">
+      <strong>Tip:</strong> The richer your profile (real numbers, specific achievements), the stronger the output.<br>
+      <strong>Privacy:</strong> Your profile and applications are stored only in your browser's localStorage — nothing is sent to any server except the Anthropic API when you generate an application.
+    </p>
+  </div>
+
+</div>
+
+<script>
+const STORAGE_KEY = 'jb_apps_v2';
+const PROFILE_KEY = 'jb_profile_v2';
+const APIKEY_KEY  = 'jb_apikey';
+
+const state = {
+  activeResult: 'cover',
+  results: { cover: '', email: '', analysis: '' },
+  applications: [],
+  currentJob: null
+};
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+
+(function init() {
+  try {
+    state.applications = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    const saved = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null');
+    if (saved) {
+      Object.entries(saved).forEach(([k, v]) => {
+        const el = document.getElementById('p-' + k);
+        if (el) el.value = v;
+      });
+    }
+    const key = localStorage.getItem(APIKEY_KEY);
+    if (key) {
+      document.getElementById('api-key-input').value = key;
+      document.getElementById('api-banner').classList.remove('show');
+    }
+  } catch(e) {}
+  renderTracker();
+})();
+
+// ── Tab navigation ─────────────────────────────────────────────────────────────
+
+function switchTab(t) {
+  const tabs = ['profile', 'analyze', 'tracker', 'guide'];
+  document.querySelectorAll('.tab').forEach((el, i) => el.classList.toggle('active', tabs[i] === t));
+  document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + t).classList.add('active');
+  if (t === 'tracker') renderTracker();
+}
+
+// ── Profile ───────────────────────────────────────────────────────────────────
+
+function saveProfile() {
+  const fields = ['name','email','title','years','skills','summary','achievements','tone'];
+  const data = {};
+  fields.forEach(f => { data[f] = document.getElementById('p-' + f)?.value || ''; });
+  try { localStorage.setItem(PROFILE_KEY, JSON.stringify(data)); } catch(e) {}
+  const note = document.getElementById('profile-saved');
+  note.classList.add('show');
+  setTimeout(() => note.classList.remove('show'), 2000);
+}
+
+function getProfile() {
+  return {
+    name:         document.getElementById('p-name')?.value || 'the candidate',
+    email:        document.getElementById('p-email')?.value || '',
+    title:        document.getElementById('p-title')?.value || 'professional',
+    years:        document.getElementById('p-years')?.value || '',
+    skills:       document.getElementById('p-skills')?.value || '',
+    summary:      document.getElementById('p-summary')?.value || '',
+    achievements: document.getElementById('p-achievements')?.value || '',
+    tone:         document.getElementById('p-tone')?.value || 'professional'
+  };
+}
+
+// ── API Key ───────────────────────────────────────────────────────────────────
+
+function saveApiKey() {
+  const key = document.getElementById('api-key-input').value.trim();
+  if (!key) return;
+  try { localStorage.setItem(APIKEY_KEY, key); } catch(e) {}
+  document.getElementById('api-banner').classList.remove('show');
+}
+
+function clearApiKey() {
+  try { localStorage.removeItem(APIKEY_KEY); } catch(e) {}
+  document.getElementById('api-key-input').value = '';
+  document.getElementById('api-banner').classList.add('show');
+}
+
+function getApiKey() {
+  return (document.getElementById('api-key-input').value.trim()) ||
+         (localStorage.getItem(APIKEY_KEY) || '');
+}
+
+// ── Agent ─────────────────────────────────────────────────────────────────────
+
+async function runAgent() {
+  const apiKey  = getApiKey();
+  const company = document.getElementById('j-company').value.trim();
+  const role    = document.getElementById('j-role').value.trim();
+  const desc    = document.getElementById('j-desc').value.trim();
+  const notes   = document.getElementById('j-notes').value.trim();
+  const errEl   = document.getElementById('gen-error');
+  errEl.textContent = '';
+
+  if (!desc) { errEl.textContent = 'Please paste a job description first.'; errEl.classList.add('show'); return; }
+  if (!apiKey) {
+    errEl.textContent = 'Add your Anthropic API key in the banner above.';
+    errEl.classList.add('show');
+    document.getElementById('api-banner').classList.add('show');
+    return;
+  }
+
+  state.currentJob = { company, role };
+  const p = getProfile();
+
+  document.getElementById('agent-output').style.display = 'block';
+  document.getElementById('match-box').style.display = 'none';
+  document.getElementById('result-text').innerHTML =
+    '<span class="streaming">Agent running<span class="dot">.</span><span class="dot" style="animation-delay:.33s">.</span><span class="dot" style="animation-delay:.66s">.</span></span>';
+
+  document.querySelectorAll('.rtab').forEach((el, i) => el.classList.toggle('active', i === 0));
+  state.activeResult = 'cover';
+
+  const toneMap = {
+    professional:   'professional and formal',
+    conversational: 'warm and conversational',
+    confident:      'bold and confident',
+    concise:        'concise and direct'
+  };
+
+  const systemPrompt = `You are an expert job application writer and career coach. Generate tailored job applications from candidate profiles. Always respond with valid JSON only — no markdown fences, no preamble.`;
+
+  const userPrompt = `Candidate:
+- Name: ${p.name}
+- Title: ${p.title}
+- Experience: ${p.years} years
+- Skills: ${p.skills}
+- Summary: ${p.summary}
+- Achievements: ${p.achievements}
+- Email: ${p.email}
+- Tone: ${toneMap[p.tone] || 'professional'}
+
+Job:
+- Company: ${company || 'the company'}
+- Role: ${role || 'the position'}
+- Description: ${desc}
+
+Special instructions: ${notes || 'none'}
+
+Return JSON with exactly these fields:
+{
+  "match_score": integer 0–100,
+  "match_reason": "6-word summary of fit",
+  "cover_letter": "full cover letter, 3–4 paragraphs",
+  "email": "application email — start with Subject: line, then body",
+  "analysis": "analysis with sections:\\nKEY MATCH POINTS\\nGAPS TO ADDRESS\\nTALKING POINTS FOR INTERVIEW\\nQUESTIONS TO ASK THEM"
+}`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 2000,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: userPrompt }]
+      })
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error?.message || `API error ${res.status}`);
+    }
+
+    const data = await res.json();
+    const raw = (data.content || []).map(b => b.text || '').join('');
+    const clean = raw.replace(/```json|```/g, '').trim();
+
+    let parsed;
+    try { parsed = JSON.parse(clean); } catch(e) {
+      document.getElementById('result-text').textContent = raw;
+      return;
+    }
+
+    state.results.cover    = parsed.cover_letter || '';
+    state.results.email    = parsed.email        || '';
+    state.results.analysis = parsed.analysis     || '';
+
+    const score = Math.min(100, Math.max(0, parseInt(parsed.match_score) || 0));
+    const matchBox = document.getElementById('match-box');
+    matchBox.style.display = 'flex';
+    document.getElementById('match-num').textContent = score + '%';
+    const bar = document.getElementById('score-bar');
+    bar.style.width = score + '%';
+    bar.style.background = score >= 70 ? 'var(--success)' : score >= 45 ? 'var(--warning)' : 'var(--danger)';
+    document.getElementById('match-reason').textContent = parsed.match_reason || '';
+
+    document.getElementById('result-text').textContent = state.results.cover;
+
+  } catch(err) {
+    document.getElementById('result-text').textContent = '⚠ ' + err.message;
+  }
+}
+
+// ── Result tabs ───────────────────────────────────────────────────────────────
+
+function switchResult(r) {
+  state.activeResult = r;
+  document.querySelectorAll('.rtab').forEach((el, i) =>
+    el.classList.toggle('active', ['cover','email','analysis'][i] === r));
+  document.getElementById('result-text').textContent = state.results[r] || '';
+}
+
+function copyResult() {
+  const text = state.results[state.activeResult];
+  if (!text) return;
+  navigator.clipboard.writeText(text).catch(() => {
+    // fallback
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  });
+}
+
+function clearJob() {
+  ['j-company','j-role','j-desc','j-notes'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  document.getElementById('agent-output').style.display = 'none';
+  document.getElementById('gen-error').textContent = '';
+}
+
+// ── Save application ──────────────────────────────────────────────────────────
+
+function saveApplication() {
+  const company = document.getElementById('j-company').value.trim() || 'Unknown company';
+  const role    = document.getElementById('j-role').value.trim()    || 'Unknown role';
+  const app = {
+    id:       Date.now(),
+    company,
+    role,
+    date:     new Date().toLocaleDateString(),
+    status:   'draft',
+    cover:    state.results.cover,
+    email:    state.results.email,
+    analysis: state.results.analysis
+  };
+  state.applications.unshift(app);
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.applications)); } catch(e) {}
+
+  const note = document.getElementById('app-saved');
+  note.classList.add('show');
+  setTimeout(() => note.classList.remove('show'), 2000);
+
+  switchTab('tracker');
+}
+
+// ── Tracker ───────────────────────────────────────────────────────────────────
+
+function updateStatus(id, status) {
+  const app = state.applications.find(a => a.id === id);
+  if (app) {
+    app.status = status;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.applications)); } catch(e) {}
+    renderTracker();
+  }
+}
+
+function viewApp(id) {
+  const app = state.applications.find(a => a.id === id);
+  if (!app) return;
+  state.results.cover    = app.cover;
+  state.results.email    = app.email;
+  state.results.analysis = app.analysis;
+  state.currentJob = { company: app.company, role: app.role };
+  document.getElementById('j-company').value = app.company;
+  document.getElementById('j-role').value    = app.role;
+  document.getElementById('agent-output').style.display = 'block';
+  document.getElementById('result-text').textContent = app.cover;
+  document.getElementById('match-box').style.display = 'none';
+  document.querySelectorAll('.rtab').forEach((el, i) => el.classList.toggle('active', i === 0));
+  state.activeResult = 'cover';
+  switchTab('analyze');
+}
+
+function deleteApp(id) {
+  if (!confirm('Remove this application?')) return;
+  state.applications = state.applications.filter(a => a.id !== id);
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.applications)); } catch(e) {}
+  renderTracker();
+}
+
+function renderTracker() {
+  const el = document.getElementById('tracker-list');
+  if (!state.applications.length) {
+    el.innerHTML = '<div class="empty-state">No applications yet.<br>Go to the Apply tab to generate your first one.</div>';
+    return;
+  }
+
+  const pillClass = { draft: 'pill-draft', sent: 'pill-sent', applied: 'pill-applied', rejected: 'pill-rejected' };
+
+  el.innerHTML = state.applications.map(a => `
+    <div class="app-card">
+      <div class="app-card-header">
+        <div>
+          <div class="company">${esc(a.company)}</div>
+          <div class="role">${esc(a.role)}</div>
+        </div>
+        <span class="pill ${pillClass[a.status] || 'pill-draft'}">${a.status}</span>
+      </div>
+      <div class="app-meta">${a.date}</div>
+      <div class="app-actions">
+        <button class="btn" onclick="viewApp(${a.id})">View</button>
+        <button class="btn" onclick="updateStatus(${a.id},'sent')">Mark sent</button>
+        <button class="btn" onclick="updateStatus(${a.id},'applied')">Mark applied</button>
+        <button class="btn" onclick="updateStatus(${a.id},'rejected')">Mark rejected</button>
+        <button class="btn btn-danger" onclick="deleteApp(${a.id})">Remove</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
